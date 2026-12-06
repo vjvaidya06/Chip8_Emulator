@@ -248,9 +248,9 @@ pub(super) fn draw_sprite(c: &mut CPU) -> Result<(), CpuError>{
     let regnum1 = c.memory[c.pc] & 0x0F;
     let regnum2 = (c.memory[c.pc+1] & 0xF0) >> 4;
     let n = c.memory[c.pc+1] & 0x0F;
-    c.registers[0x0F] = 0;
     // let mut location = ((64*(c.registers[regnum2 as usize] as usize)) + (c.registers[regnum1 as usize] % 64) as usize) % 2048;
     let location = (64*(c.registers[regnum2 as usize] % 32) as usize) + (c.registers[regnum1 as usize] % 64) as usize;
+    c.registers[0x0F] = 0;
     for i in 0..n{
         let location = match c.wrapping{
             true => (location + (i as usize)*64) % 2048,
