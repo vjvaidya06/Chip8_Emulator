@@ -15,7 +15,7 @@
 //Change these all to return a result
 //Halt on PC out of bounds
 //Bitwise and I with 0x0FFF every time
-use super::{CPU, CpuError};
+use super::{CPU, CpuError, BlockingState};
 use super::constants;
 
 
@@ -325,7 +325,8 @@ fn wait_for_key(c: &mut CPU, regnum: u8){
         c.blocking = Some(c.registers[regnum as usize]);
     }*/
     // println!("Blocking, waiting for {regnum}");
-    c.blocking = Some(regnum);
+    // c.blocking = Some(regnum);
+    c.blocking = BlockingState::Blocking(regnum);
 }
 
 fn delay_timer(c: &mut CPU, regnum: u8){

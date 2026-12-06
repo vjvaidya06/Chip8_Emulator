@@ -21,6 +21,15 @@ use crossterm::{
 use simply_colored::*;
 use winit::window::Window;
 use std::rc::Rc;
+
+pub(super) enum BlockingState{
+    NotBlocking,
+    //Stores the register
+    Blocking(u8),
+    //stores the key pressed
+    KeyDown(u8),
+}
+
 //Refactor later if needed
 //Set things back to private at the end
 #[allow(non_snake_case)]
@@ -39,7 +48,8 @@ pub struct CPU{
     sound_timer: timer::Chip8Timer,
     //If blocking, set this to Some(register)
     //Register is the register the next key press will be stored in
-    blocking : Option<u8>,
+    // blocking : Option<u8>,
+    blocking : BlockingState,
     on_char: u8,
     off_char: u8,
     bindings: HashMap<char, usize>,
@@ -88,7 +98,8 @@ impl CPU{
             odds: false,
             delay_timer: timer::Chip8Timer::new(None, 0.0),
             sound_timer: timer::Chip8Timer::new(None, 0.0),
-            blocking: None,
+            // blocking: None,
+            blocking: BlockingState::NotBlocking,
             on_char: 16,
             off_char: 1,
             bindings,
@@ -226,8 +237,28 @@ impl CPU{
             }
         }*/
         //If not blocking, run the next instruction
-        if self.blocking.is_none(){
-            operations::perform_op(self)?;
+        // if self.blocking.is_none(){
+        //     operations::perform_op(self)?;
+        // }
+        //take the first key press and put it into VX
+        //The key has to be released too. We need to redesign this. Use an enum.
+        match self.blocking{
+            BlockingState::NotBlocking => operations::perform_op(self)?,
+            BlockingState::Blocking(reg) => {
+                // println!("Register {reg}");
+                for (idx, key) in self.keypad.iter().enumerate(){
+                    if *key{
+                        self.registers[reg as usize] = idx as u8;
+                        self.blocking = BlockingState::KeyDown(idx as u8);
+                        break;
+                    }
+                }
+            }
+            BlockingState::KeyDown(key) => {
+                if !self.keypad[key as usize]{
+                    self.blocking = BlockingState::NotBlocking;
+                }
+            }
         }
         self.decrement_timers();
         Ok(())
@@ -235,31 +266,31 @@ impl CPU{
     //Assumes the terminal is in raw mode
     //Deprecated
     pub fn set_keys(&mut self){
-        while let Ok(true) = event::poll(Duration::from_millis(0)){
-            if let Ok(Event::Key(key_event)) = event::read(){
-                if let KeyCode::Char(c) = key_event.code{
-                    if key_event.modifiers.contains(KeyModifiers::CONTROL){
-                        println!("Exiting");
-                        println!("Program counter at {:X}", self.pc);
-                        //TODO: RAII guard so I don't have to do this
-                        disable_raw_mode();
-                        std::process::exit(0);
-                    }
-                    if self.bindings.contains_key(&c){
-                        // println!("key {c} pressed\r");
-                        // println!("Found {c}, setting {} to true", self.bindings[&c]);
-                        if let Some(register) = self.blocking{
-                            println!("Setting register {register} to {}\r", self.bindings[&c]);
-                            self.registers[register as usize] = self.bindings[&c] as u8;
-                            self.blocking = None;
-                            println!("Reg: {}\r", self.registers[register as usize]);
-                        }
-                        self.keypad[self.bindings[&c]] = true;
-                        // self.print_keypad(None);
-                    }
-                }
-            }
-        }
+    //     while let Ok(true) = event::poll(Duration::from_millis(0)){
+    //         if let Ok(Event::Key(key_event)) = event::read(){
+    //             if let KeyCode::Char(c) = key_event.code{
+    //                 if key_event.modifiers.contains(KeyModifiers::CONTROL){
+    //                     println!("Exiting");
+    //                     println!("Program counter at {:X}", self.pc);
+    //                     //TODO: RAII guard so I don't have to do this
+    //                     disable_raw_mode();
+    //                     std::process::exit(0);
+    //                 }
+    //                 if self.bindings.contains_key(&c){
+    //                     // println!("key {c} pressed\r");
+    //                     // println!("Found {c}, setting {} to true", self.bindings[&c]);
+    //                     if let Some(register) = self.blocking{
+    //                         println!("Setting register {register} to {}\r", self.bindings[&c]);
+    //                         self.registers[register as usize] = self.bindings[&c] as u8;
+    //                         self.blocking = None;
+    //                         println!("Reg: {}\r", self.registers[register as usize]);
+    //                     }
+    //                     self.keypad[self.bindings[&c]] = true;
+    //                     // self.print_keypad(None);
+    //                 }
+    //             }
+    //         }
+    //     }
     }
     pub fn reset_keys(&mut self){
         self.keypad.fill(false);
