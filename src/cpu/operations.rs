@@ -315,7 +315,8 @@ pub(super) fn f_op(c: &mut CPU) -> Result<(), CpuError>{
 }
 
 fn get_delay(c: &mut CPU, regnum: u8){
-    c.registers[regnum as usize] = c.delay_timer.duration as u8;
+    // c.registers[regnum as usize] = c.delay_timer.duration as u8;
+    c.registers[regnum as usize] = (c.delay_timer.duration * 60.0).ceil().clamp(0.0, 255.0) as u8;
 }
 
 fn wait_for_key(c: &mut CPU, regnum: u8){
