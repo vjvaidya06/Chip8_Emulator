@@ -40,7 +40,7 @@ pub struct CPU{
     pub pc: usize,
     stack: stack::Chip8Stack,
     pub keypad: [bool;16],
-    gfx: [bool;64*32],
+    pub gfx: [bool;64*32],
     legacy_mode: bool,
     wrapping: bool,
     odds: bool,
@@ -179,7 +179,7 @@ impl CPU{
     pub fn decrement_timers(&mut self){
         self.delay_timer.update();
         if self.sound_timer.update(){
-            // println!("BEEP\r");
+            println!("BEEP");
         }
     }
     pub fn valid_character(&self, key: char) -> bool{
@@ -195,7 +195,8 @@ impl CPU{
             self.keypad[self.bindings[&key]] = false;
         }
     }
-    pub fn draw_screen_softbuffer<'a>(&self, buffer: &mut softbuffer::Buffer<'a, Rc<Window>, Rc<Window>>){
+    //The frontend should handle this logic
+    /*pub fn draw_screen_softbuffer<'a>(&self, buffer: &mut softbuffer::Buffer<'a, Rc<Window>, Rc<Window>>){
         for i in 0..buffer.len(){
           buffer[i] = match self.gfx[i]{
                 true => 0x00FFFFFF,
@@ -210,7 +211,7 @@ impl CPU{
         //         false => 0x00000000,
         //     }
         // }
-    }
+    }*/
     pub fn toggle_key(&mut self, key: u8){
         if key > 15{
             println!("Key must be between 0 and 15");

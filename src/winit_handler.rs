@@ -18,6 +18,7 @@ pub struct Chip8Frontend{
     //Time each instruction should take
     time_per_instruction: f64,
     last_instruction_time: Instant,
+    last_draw: Instant,
 }
 
 impl Chip8Frontend{
@@ -28,6 +29,27 @@ impl Chip8Frontend{
             cpu: cpu,
             time_per_instruction: time_per_inst,
             last_instruction_time: Instant::now(),
+            last_draw: Instant::now(),
+        }
+    }
+
+    fn draw_screen(&mut self){
+        if let Some(surface) = &mut self.surface{
+            let Ok(mut buffer) = surface.buffer_mut() else{
+                eprintln!("surface.buffer_mut() fail");
+                return;
+            };
+            for i in 0..buffer.len(){
+              buffer[i] = match self.cpu.gfx[i]{
+                    true => 0x00FFFFFF,
+                    false => 0x00000000,
+                }
+            }
+            // self.cpu.draw_screen_softbuffer(&mut buffer);
+
+            if let Err(e) = buffer.present(){
+                println!("Softbuffer buffer.present failed with error {e}");
+            }
         }
     }
 }
@@ -64,7 +86,8 @@ impl ApplicationHandler for Chip8Frontend{
         match event{
             WindowEvent::RedrawRequested => {
                 // println!("Redraw logic");
-                if let Some(surface) = &mut self.surface{
+                self.draw_screen();
+                /*if let Some(surface) = &mut self.surface{
                     let Ok(mut buffer) = surface.buffer_mut() else{
                         println!("surface.buffer_mut() fail");
                         return;
@@ -74,7 +97,7 @@ impl ApplicationHandler for Chip8Frontend{
                     if let Err(e) = buffer.present(){
                         println!("Softbuffer buffer.present failed with error {e}");
                     }
-                }
+                }*/
             }
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::KeyboardInput { device_id, event, is_synthetic } => {
@@ -103,10 +126,12 @@ impl ApplicationHandler for Chip8Frontend{
                 println!("Program counter at line: {}", self.cpu.pc);
                 std::process::exit(1);
             }
-            if self.cpu.draw{
+            // if self.cpu.draw{
+            if self.last_draw.elapsed().as_secs_f64() >= 1.0/60.0{
                 if let Some(window) = &self.window && let Some(_) = &self.surface{
                     window.request_redraw();
                 }
+                self.last_draw = Instant::now();
             }
             self.last_instruction_time = Instant::now();
         }
