@@ -179,7 +179,11 @@ impl CPU{
     pub fn decrement_timers(&mut self){
         self.delay_timer.update();
         if self.sound_timer.update(){
-            println!("BEEP");
+            std::thread::spawn(move || {
+                if let Err(e) = actually_beep::beep_with_hz_and_millis(440, 75){
+                    eprintln!("Beep threw error {e}");
+                }
+            });
         }
     }
     pub fn valid_character(&self, key: char) -> bool{
