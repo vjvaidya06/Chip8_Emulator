@@ -1,6 +1,5 @@
 use super::{CPU, CpuError};
 use super::operations;
-// use crossterm::style::Color;
 
 pub const FONTSET: [u8; 80] = [
             0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
