@@ -1,6 +1,6 @@
 use super::{CPU, CpuError};
 use super::operations;
-use crossterm::style::Color;
+// use crossterm::style::Color;
 
 pub const FONTSET: [u8; 80] = [
             0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
@@ -39,31 +39,3 @@ pub(super) const LOOKUP: [fn(&mut CPU) -> Result<(), CpuError>;16] = [
     operations::e_key_op,       //EX??
     operations::f_op,           //FX??
 ];
-
-//pub const THEMES: [char;2] = ['⬜', '⬛'];
-//pub const THEMES: [char;2] = ['0', 'X'];
-
-pub const COLORS: [Color; 17] = [
-        Color::Reset,
-        // Dark Base Colors
-        Color::Black,
-        Color::DarkGrey,
-        Color::DarkRed,
-        Color::DarkGreen,
-        Color::DarkYellow,
-        Color::DarkBlue,
-        Color::DarkMagenta,
-        Color::DarkCyan,
-        // Light Base Colors
-        Color::Grey,
-        Color::Red,
-        Color::Green,
-        Color::Yellow,
-        Color::Blue,
-        Color::Magenta,
-        Color::Cyan,
-        Color::White,
-        // Custom / Dynamic Values
-    ];
-
-pub(super) const KEYDELAY: u128 = 50;
