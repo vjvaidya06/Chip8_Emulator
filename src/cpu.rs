@@ -2,7 +2,6 @@ mod constants;
 mod operations;
 mod stack;
 mod timer;
-mod key;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Write};
