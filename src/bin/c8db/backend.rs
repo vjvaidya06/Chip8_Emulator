@@ -1,12 +1,12 @@
 use Chip_8::cpu::CPU;
-use std::collections::HashSet;
+use std::{collections::HashSet, sync::atomic::{AtomicBool, Ordering}};
 
 //TODO: Implement blocking and timer
 //Add on my extra flags like odds and wrapping
 //Make it work with Chip8FrontEnd
 
 //Write a function for most of them
-pub fn parse_input(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>){
+pub fn parse_input(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>, frozen: &AtomicBool){
     if tokens.len() < 1 {
         return;
     }
@@ -18,7 +18,8 @@ pub fn parse_input(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>){
        "screen"|"sc" => c.draw_screen(),
        "jump"|"jmp"|"j" => jump(tokens, c),
        "break"|"b" => set_breakpoint(tokens, c, b),
-       "continue"|"c" => continue_till_breakpoint(c, b),
+       // "continue"|"c" => continue_till_breakpoint(c, b),
+       "continue"|"c" => continue_till_breakpoint(frozen),
        "delete"|"d" => delete_breakpoint(tokens, c, b),
        "keypad"|"kp" => keypad(c, tokens),
        "key"|"k" => key(c, tokens),
@@ -82,13 +83,10 @@ fn delete_breakpoint(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>){
         println!("Please include a line number, in decimal or hex. If it's in hex, prefix it with 0x");
         return;
     }
-    let bp;
-    if tokens[1].starts_with("0x"){
-        bp = usize::from_str_radix(tokens[1].strip_prefix("0x").unwrap_or("How did this happen?"), 16).ok();
-    }
-    else{
-        bp = tokens[1].parse::<usize>().ok();
-    }
+    let bp = match tokens[1].starts_with("0x"){
+        true => usize::from_str_radix(tokens[1].strip_prefix("0x").unwrap_or("How did this happen?"), 16).ok(),
+        false => tokens[1].parse::<usize>().ok(),
+    };
     if let Some(addr) = bp{
         if !b.contains(&addr){
             println!("Break point not found at address 0x{:04X}", addr);
@@ -104,13 +102,10 @@ fn set_breakpoint(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>){
         println!("Please include a line number, in decimal or hex. If it's in hex, prefix it with 0x");
         return;
     }
-    let bp;
-    if tokens[1].starts_with("0x"){
-        bp = usize::from_str_radix(tokens[1].strip_prefix("0x").unwrap_or("How did this happen?"), 16).ok();
-    }
-    else{
-        bp = tokens[1].parse::<usize>().ok();
-    }
+    let bp = match tokens[1].starts_with("0x"){
+        true => usize::from_str_radix(tokens[1].strip_prefix("0x").unwrap_or("How did this happen?"), 16).ok(),
+        false => tokens[1].parse::<usize>().ok(),
+    };
     if let Some(addr) = bp{
         if addr > 0xFFF{
             println!("Address to big, pick an address between 0 and 4096");
@@ -125,7 +120,7 @@ fn set_breakpoint(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>){
     }
 }
 
-fn continue_till_breakpoint(c: &mut CPU, b: &mut HashSet<usize>){
+/*fn continue_till_breakpoint(c: &mut CPU, b: &mut HashSet<usize>){
     while {
         let _ = c.emulate_cycle();
         !b.contains(&c.pc) && c.pc != 4094
@@ -135,6 +130,9 @@ fn continue_till_breakpoint(c: &mut CPU, b: &mut HashSet<usize>){
         return;
     }
     println!("Encountered break point at 0x{:04X}", c.pc);
+}*/
+fn continue_till_breakpoint(frozen: &AtomicBool){
+    frozen.store(false, Ordering::Relaxed);
 }
 
 fn jump(tokens: &[&str], c: &mut CPU){
@@ -142,13 +140,10 @@ fn jump(tokens: &[&str], c: &mut CPU){
         println!("Please provide an address to jump to. If it's in hex, prefix it with 0x");
         return;
     }
-    let start;
-    if tokens[1].starts_with("0x"){
-        start = usize::from_str_radix(tokens[1].strip_prefix("0x").unwrap_or("How did this happen?"), 16).ok();
-    }
-    else{
-        start = tokens[1].parse::<usize>().ok();
-    }
+    let start = match tokens[1].starts_with("0x"){
+        true => usize::from_str_radix(tokens[1].strip_prefix("0x").unwrap_or("How did this happen?"), 16).ok(),
+        false => tokens[1].parse::<usize>().ok()
+    };
     if let Some(addr) = start{
         if addr > 0xFFF{
             println!("Address to big, pick an address between 0 and 4096");
@@ -179,7 +174,7 @@ fn load(tokens: &[&str], c: &mut CPU){
 fn disassemble(tokens: &[&str], c: &mut CPU){
     if tokens.len() < 2{
         c.disassemble(None, 10);
-        return;
+    return;
     }
     let Ok(lines) = tokens[1].parse::<usize>() else{
         println!("Please input a positive integer in decimal");
