@@ -3,6 +3,8 @@ use std::io::{self, Write};
 use std::collections::HashSet;
 
 //TODO: Implement blocking and timer
+//Add on my extra flags like odds and wrapping
+//Make it work with Chip8FrontEnd
 fn main(){
     let mut c = CPU::new(None);
     //println!("Hello world");
@@ -30,7 +32,7 @@ fn parse_input(tokens: &[&str], c: &mut CPU, b: &mut HashSet<usize>){
        "disassemble"|"dis" => disassemble(tokens, c),
        "print"|"p" => print_register(tokens, c),
        "step"|"s" => step(tokens, c),
-       "screen"|"sc" => c.draw_screen(true),
+       "screen"|"sc" => c.draw_screen(),
        "jump"|"jmp"|"j" => jump(tokens, c),
        "break"|"b" => set_breakpoint(tokens, c, b),
        "continue"|"c" => continue_till_breakpoint(c, b),

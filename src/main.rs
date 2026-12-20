@@ -3,7 +3,8 @@ mod keybindings;
 mod winit_handler;
 use std::process::ExitCode;
 use winit::event_loop::{EventLoop, ControlFlow};
-use winit::raw_window_handle::HasRawDisplayHandle;
+// use winit::raw_window_handle::HasRawDisplayHandle;
+use winit::raw_window_handle::HasDisplayHandle;
 use winit_handler::Chip8Frontend;
 use cpu::CPU;
 
