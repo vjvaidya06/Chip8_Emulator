@@ -31,7 +31,7 @@ pub struct C8dbFrontend{
 }
 
 impl C8dbFrontend{
-    pub fn new(cpu: CPU, time_per_inst: f64) -> C8dbFrontend{
+    pub fn new(cpu: CPU, time_per_inst: f64, frozen_flag: Arc<AtomicBool>) -> C8dbFrontend{
         C8dbFrontend{
             window: None,
             surface: None,
@@ -40,7 +40,7 @@ impl C8dbFrontend{
             last_instruction_time: Instant::now(),
             last_draw: Instant::now(),
             break_points: HashSet::new(),
-            frozen: Arc::new(AtomicBool::new(true)),
+            frozen: frozen_flag,
         }
     }
 
@@ -159,22 +159,3 @@ impl ApplicationHandler for C8dbFrontend{
         }
     }
 }
-
-
-/*fn main(){
-    let mut c = CPU::new(None);
-    //println!("Hello world");
-    let mut input = String::new();
-    let mut break_points:HashSet<usize> = HashSet::new();
-    loop{
-        input.clear();
-        print!("(c8db) ");
-        if let Err(e) = io::stdout().flush(){
-            eprintln!("stdout error: {e}");
-        }
-        io::stdin().read_line(&mut input).expect("Stdin failure");
-        let tokens: Vec<&str> = input.split_whitespace().collect();
-        // parse_input(&tokens, &mut c, &mut break_points);
-    }
-    
-}*/
